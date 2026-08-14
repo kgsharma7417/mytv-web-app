@@ -29,16 +29,33 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 18px; /* scaled up from 16px for TV visibility */
   line-height: 1.6;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  padding: 0 4vw; /* 4-5% safe margin on left/right edges for TV safe zone */
 }
 
 button {
   font-family: var(--font);
   cursor: pointer;
+}
+
+/* TV Focusable elements standard classes */
+.focusable {
+  transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+  outline: none !important;
+}
+
+.focusable.focused {
+  transform: scale(1.05) !important;
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.35) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fff !important;
+  z-index: 10;
 }
 
 input {

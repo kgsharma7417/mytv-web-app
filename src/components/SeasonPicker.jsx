@@ -1,6 +1,57 @@
 import React, { useState, useEffect } from 'react'
 import { api, posterUrl } from '../lib/api.js'
+import { useFocusable } from '../lib/spatial-nav.js'
 import styles from './SeasonPicker.module.css'
+
+// Focusable Season Tab Button helper
+function SeasonTab({ s, activeSeason, onClick }) {
+  const tabId = `season-tab-${s.season_number}`
+  const { ref, focused } = useFocusable({
+    id: tabId,
+    onSelect: () => onClick(s.season_number)
+  })
+
+  return (
+    <button
+      ref={ref}
+      className={`focusable ${styles.seasonTab} ${activeSeason === s.season_number ? styles.seasonActive : ''} ${focused ? 'focused' : ''}`}
+      onClick={() => onClick(s.season_number)}
+    >
+      S{s.season_number}
+    </button>
+  )
+}
+
+// Focusable Episode Card helper
+function EpisodeCard({ ep, activeSeason, onPlay }) {
+  const cardId = `ep-card-${ep.episode_number}`
+  const { ref, focused } = useFocusable({
+    id: cardId,
+    onSelect: () => onPlay(activeSeason, ep.episode_number)
+  })
+
+  return (
+    <button
+      ref={ref}
+      className={`focusable ${styles.epCard} ${focused ? 'focused' : ''}`}
+      onClick={() => onPlay(activeSeason, ep.episode_number)}
+      title={ep.name}
+    >
+      <div className={styles.epThumb}>
+        {ep.still_path
+          ? <img src={`https://image.tmdb.org/t/p/w300${ep.still_path}`} alt={ep.name} loading="lazy" />
+          : <div className={styles.epThumbFallback}>▶</div>
+        }
+        <div className={styles.epPlayOverlay}>▶</div>
+      </div>
+      <div className={styles.epInfo}>
+        <span className={styles.epNum}>E{ep.episode_number}</span>
+        <span className={styles.epName}>{ep.name}</span>
+        {ep.vote_average > 0 && <span className={styles.epRating}>★ {ep.vote_average.toFixed(1)}</span>}
+      </div>
+    </button>
+  )
+}
 
 export default function SeasonPicker({ show, onPlay }) {
   const [seasons, setSeasons] = useState([])
@@ -60,13 +111,12 @@ export default function SeasonPicker({ show, onPlay }) {
       {/* Season tabs */}
       <div className={styles.seasonTabs}>
         {seasons.map(s => (
-          <button
+          <SeasonTab
             key={s.season_number}
-            className={`${styles.seasonTab} ${activeSeason === s.season_number ? styles.seasonActive : ''}`}
-            onClick={() => setActiveSeason(s.season_number)}
-          >
-            S{s.season_number}
-          </button>
+            s={s}
+            activeSeason={activeSeason}
+            onClick={setActiveSeason}
+          />
         ))}
       </div>
 
@@ -81,25 +131,12 @@ export default function SeasonPicker({ show, onPlay }) {
         ) : episodes.length > 0 ? (
           <div className={styles.epGrid}>
             {episodes.map(ep => (
-              <button
+              <EpisodeCard
                 key={ep.episode_number}
-                className={styles.epCard}
-                onClick={() => onPlay(activeSeason, ep.episode_number)}
-                title={ep.name}
-              >
-                <div className={styles.epThumb}>
-                  {ep.still_path
-                    ? <img src={`https://image.tmdb.org/t/p/w300${ep.still_path}`} alt={ep.name} loading="lazy" />
-                    : <div className={styles.epThumbFallback}>▶</div>
-                  }
-                  <div className={styles.epPlayOverlay}>▶</div>
-                </div>
-                <div className={styles.epInfo}>
-                  <span className={styles.epNum}>E{ep.episode_number}</span>
-                  <span className={styles.epName}>{ep.name}</span>
-                  {ep.vote_average > 0 && <span className={styles.epRating}>★ {ep.vote_average.toFixed(1)}</span>}
-                </div>
-              </button>
+                ep={ep}
+                activeSeason={activeSeason}
+                onPlay={onPlay}
+              />
             ))}
           </div>
         ) : (

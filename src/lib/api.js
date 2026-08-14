@@ -1,6 +1,5 @@
 export const TMDB_KEY = import.meta.env.VITE_TMDB_KEY || 'c77321c4672319fece3d6231b70af859'
-export const EMBED_API_KEY = import.meta.env.VITE_EMBED_API_KEY || 'nx_681215a9cde709ccb80bf3883edc0f30'
-export const EMBED_BASE = import.meta.env.VITE_EMBED_BASE || 'https://api.codespecters.com'
+export const EMBED_BASE = import.meta.env.VITE_EMBED_BASE || 'https://vidlink.pro'
 export const IMG_BASE = 'https://image.tmdb.org/t/p/w300'
 export const IMG_BASE_LG = 'https://image.tmdb.org/t/p/w780'
 
@@ -22,11 +21,11 @@ export const api = {
 }
 
 export function movieEmbedUrl(tmdbId) {
-  return `${EMBED_BASE}/embed/movie/${tmdbId}?apikey=${EMBED_API_KEY}`
+  return `${EMBED_BASE}/movie/${tmdbId}`
 }
 
 export function tvEmbedUrl(tmdbId, season, episode) {
-  return `${EMBED_BASE}/embed/tv/${tmdbId}/${season}/${episode}?apikey=${EMBED_API_KEY}`
+  return `${EMBED_BASE}/tv/${tmdbId}/${season}/${episode}`
 }
 
 export function posterUrl(path, large = false) {

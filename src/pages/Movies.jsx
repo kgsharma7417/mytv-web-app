@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { api, movieEmbedUrl, formatRating, getYear } from '../lib/api.js'
+import { useFocusable } from '../lib/spatial-nav.js'
 import MediaGrid from '../components/MediaGrid.jsx'
 import Player from '../components/Player.jsx'
+import HeroBanner from '../components/HeroBanner.jsx'
 import styles from './Movies.module.css'
 
 function persist(key, val) {
@@ -22,6 +24,22 @@ export default function Movies() {
   const [player, setPlayer] = useState(savedPlayer)
   const playerAnchorRef = useRef(null)
 
+  // Spatial navigation for search input
+  const { ref: inputFocusRef, focused: inputFocused } = useFocusable({
+    id: 'movies-search-input',
+    onSelect: () => {
+      inputFocusRef.current?.focus()
+    }
+  })
+
+  // Spatial navigation for search button
+  const { ref: btnFocusRef, focused: btnFocused } = useFocusable({
+    id: 'movies-search-button',
+    onSelect: () => {
+      triggerSearch()
+    }
+  })
+
   useEffect(() => {
     if (savedQuery) {
       api.searchMovies(savedQuery)
@@ -34,8 +52,7 @@ export default function Movies() {
     }
   }, [])
 
-  async function search(e) {
-    e.preventDefault()
+  async function triggerSearch() {
     const q = query.trim()
     if (!q) return
     setLoading(true)
@@ -45,6 +62,11 @@ export default function Movies() {
     const d = await api.searchMovies(q)
     setResults(d.results || [])
     setLoading(false)
+  }
+
+  function search(e) {
+    if (e) e.preventDefault()
+    triggerSearch()
   }
 
   function select(item) {
@@ -58,9 +80,6 @@ export default function Movies() {
     }
     setPlayer(p)
     persist('mv_player', p)
-    setTimeout(() => {
-      playerAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 80)
   }
 
   function closePlayer() {
@@ -68,16 +87,28 @@ export default function Movies() {
     persist('mv_player', null)
   }
 
+  // Use the first movie as featured content for the Hero Banner
+  const featuredMovie = results.length > 0 ? results[0] : null
+  // Display the rest in the scrollable content grid
+  const gridMovies = results.length > 1 ? results.slice(1) : results
+
   return (
     <div>
       <form className={styles.searchRow} onSubmit={search}>
         <input
+          ref={inputFocusRef}
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search movies…"
-          className={styles.input}
+          className={`focusable ${styles.input} ${inputFocused ? 'focused' : ''}`}
         />
-        <button type="submit" className={styles.btn}>Search</button>
+        <button 
+          ref={btnFocusRef}
+          type="submit" 
+          className={`focusable ${styles.btn} ${btnFocused ? 'focused' : ''}`}
+        >
+          Search
+        </button>
       </form>
 
       {player && (
@@ -86,9 +117,18 @@ export default function Movies() {
         </div>
       )}
 
+      {featuredMovie && !player && (
+        <HeroBanner 
+          item={featuredMovie} 
+          type="movie" 
+          onPlay={select} 
+          onInfo={select} 
+        />
+      )}
+
       <p className={styles.sectionLabel}>{label}</p>
       <MediaGrid
-        items={results}
+        items={gridMovies}
         type="movie"
         loading={loading}
         onSelect={select}

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { api, tvEmbedUrl, formatRating, getYear } from '../lib/api.js'
+import { useFocusable } from '../lib/spatial-nav.js'
 import MediaGrid from '../components/MediaGrid.jsx'
 import Player from '../components/Player.jsx'
 import SeasonPicker from '../components/SeasonPicker.jsx'
+import HeroBanner from '../components/HeroBanner.jsx'
 import styles from './TV.module.css'
 
 function persist(key, val) { try { sessionStorage.setItem(key, JSON.stringify(val)) } catch {} }
@@ -17,6 +19,22 @@ export default function TV() {
   const [showPicker, setShowPicker] = useState(false)
   const playerAnchorRef = useRef(null)
   const didRestore = useRef(false)
+
+  // Spatial navigation for TV search input
+  const { ref: inputFocusRef, focused: inputFocused } = useFocusable({
+    id: 'tv-search-input',
+    onSelect: () => {
+      inputFocusRef.current?.focus()
+    }
+  })
+
+  // Spatial navigation for TV search button
+  const { ref: btnFocusRef, focused: btnFocused } = useFocusable({
+    id: 'tv-search-button',
+    onSelect: () => {
+      triggerSearch()
+    }
+  })
 
   // Load trending or restore last search
   useEffect(() => {
@@ -43,8 +61,7 @@ export default function TV() {
     }
   }, [])
 
-  async function search(e) {
-    e.preventDefault()
+  async function triggerSearch() {
     const q = query.trim()
     if (!q) return
     setLoading(true)
@@ -53,6 +70,11 @@ export default function TV() {
     const d = await api.searchTV(q)
     setResults(d.results || [])
     setLoading(false)
+  }
+
+  function search(e) {
+    if (e) e.preventDefault()
+    triggerSearch()
   }
 
   function selectShow(item) {
@@ -78,21 +100,29 @@ export default function TV() {
     }
     setPlayer(p)
     persist('tv_player', p)
-    setTimeout(() => {
-      playerAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 80)
   }
+
+  // Use first show for Hero Banner
+  const featuredShow = results.length > 0 ? results[0] : null
+  const gridShows = results.length > 1 ? results.slice(1) : results
 
   return (
     <div>
       <form className={styles.searchRow} onSubmit={search}>
         <input
+          ref={inputFocusRef}
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search TV series…"
-          className={styles.input}
+          className={`focusable ${styles.input} ${inputFocused ? 'focused' : ''}`}
         />
-        <button type="submit" className={styles.btn}>Search</button>
+        <button 
+          ref={btnFocusRef}
+          type="submit" 
+          className={`focusable ${styles.btn} ${btnFocused ? 'focused' : ''}`}
+        >
+          Search
+        </button>
       </form>
 
       {player && (
@@ -101,15 +131,24 @@ export default function TV() {
         </div>
       )}
 
-      {selected && showPicker && (
+      {selected && showPicker && !player && (
         <div id="season-picker-anchor">
           <SeasonPicker show={selected} onPlay={handlePlay} />
         </div>
       )}
 
+      {featuredShow && !player && !showPicker && (
+        <HeroBanner 
+          item={featuredShow} 
+          type="tv" 
+          onPlay={selectShow} 
+          onInfo={selectShow} 
+        />
+      )}
+
       <p className={styles.sectionLabel}>{hydrate('tv_query') ? 'Results' : 'Trending Now'}</p>
       <MediaGrid
-        items={results}
+        items={gridShows}
         type="tv"
         loading={loading}
         onSelect={selectShow}

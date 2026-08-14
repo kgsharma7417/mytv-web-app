@@ -1,5 +1,6 @@
 import React from 'react'
 import { posterUrl, formatRating, getYear } from '../lib/api.js'
+import { useFocusable } from '../lib/spatial-nav.js'
 import styles from './MediaCard.module.css'
 
 export default function MediaCard({ item, type = 'movie', onClick, selected }) {
@@ -9,9 +10,17 @@ export default function MediaCard({ item, type = 'movie', onClick, selected }) {
   const rating = formatRating(item.vote_average)
   const poster = posterUrl(item.poster_path)
 
+  // Register spatial navigation focus configuration
+  const focusId = `${type}-card-${item.id}`
+  const { ref, focused } = useFocusable({
+    id: focusId,
+    onSelect: () => onClick(item)
+  })
+
   return (
     <div
-      className={`${styles.card} ${selected ? styles.selected : ''}`}
+      ref={ref}
+      className={`${styles.card} ${selected ? styles.selected : ''} focusable ${focused ? 'focused' : ''}`}
       onClick={() => onClick(item)}
     >
       <div className={styles.poster}>
@@ -21,8 +30,10 @@ export default function MediaCard({ item, type = 'movie', onClick, selected }) {
         }
       </div>
       <div className={styles.info}>
-        {rating && <span className={styles.rating}>★ {rating}</span>}
-        <div className={styles.title}>{title}</div>
+        <div className={styles.infoRow}>
+          <div className={styles.title} title={title}>{title}</div>
+          {rating && <span className={styles.rating}>★{rating}</span>}
+        </div>
         {year && <div className={styles.year}>{year}</div>}
       </div>
     </div>
